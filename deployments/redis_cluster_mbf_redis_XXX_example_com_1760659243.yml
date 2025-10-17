@@ -1,0 +1,93 @@
+- hosts: localhost
+  vars:
+    declared_redis_version: "7.8.6-60"
+    declared_bdb_version: "7.4.0"
+    declared_featureset_version: "8"
+    releasegate: "-C prodmbf"
+    cluster_name: mbf-redis-XXX.example.com
+    cluster_master: lmbfXXXa.prod.example.com
+    cluster_name_active: 
+    cluster_master_active: 
+    target_slave_ha: enabled
+    target_slave_ha_grace_period: 120
+    target_slave_ha_cooldown_period: 240
+    target_slave_ha_bdb_cooldown_period: 360
+    ldaps: "ldaps://mdsem.example.com:636"
+    bind_dn: "cn=mbf-redis-ro-serviceid,ou=TrustedApplications,ou=FrameworkSystems,o=xyz"
+    service_ids:
+      - name: "mbf-redis-admin-serviceid"
+        dn: "cn=mbf-redis-admin-serviceid,ou=trustedapplications,ou=frameworksystems,o=xyz"
+        role_uids: [1]
+      - name: "mbf-redis-rw-serviceid"
+        dn: "cn=mbf-redis-rw-serviceid,ou=trustedapplications,ou=frameworksystems,o=xyz"
+        role_uids: [4]
+      - name: "mbf-redis-ro-serviceid"
+        dn: "cn=mbf-redis-ro-serviceid,ou=trustedapplications,ou=frameworksystems,o=xyz"
+        role_uids: [5]
+      - name: "red-cv-serviceid"
+        dn: "cn=red-cv-serviceid,ou=trustedapplications,ou=frameworksystems,o=xyz"
+        role_uids: [3]
+    redis_roles:
+      - name: "Cluster Member"
+        management: "cluster_membr"
+      - name: "Cluster Viewer"
+        management: "cluster_viewr"
+      - name: "DB Member"
+        management: "db_membr"
+      - name: "DB Viewer"
+        management: "db_viewr"
+    acls:
+      - name: "Read Only"
+        acl: "+@read YYYYYYYY"
+      - name: "Not dangerous"
+        acl: "+@all YYYYYYYY"
+      - name: "Not dangerous extended"
+        acl: "+@all YYYYYYYY"
+      - name: "Read Only extended"
+        acl: "+@read YYYYYYYY"
+    crdbs:
+      - name: mbf
+        causal_consistency: false
+        encryption: true
+        default_db_config:
+          name: mbf
+          data_persistence: "disabled"
+          proxy_policy: "all-nodes"
+          replication: true
+          default_user: false
+          memory_size: 8589934592
+          sharding: true
+          shard_key_regex:
+            - regex: ".*{(?<tag>.*)}.*"
+            - regex: "(?<tag>.*)"
+          shards_count: 1
+          port: 10000
+          enforce_client_authentication: "disabled"
+          tls_mode: "enabled"
+          roles_permissions:
+            - {redis_acl_uid: 1, role_uid: 1}
+            - {redis_acl_uid: 4, role_uid: 4}
+            - {redis_acl_uid: 5, role_uid: 5}
+            - {redis_acl_uid: 2, role_uid: 3}
+        instances:
+          - cluster:
+              url: "https://mbf-redis-XXX.example.com:9443"
+              credentials:
+                username: "root@lmbfXXXa.prod.example.com"
+                password: "CHANGEME"
+              name: "mbf-redis-XXX.example.com"
+            compression: 3
+          - cluster:
+              url: "https://:9443"
+              credentials:
+                username: "root@"
+                password: "CHANGEME"
+              name: ""
+            compression: 3
+    cluster_admin_password: "CHANGEME"
+    cluster_admin_password_active: "CHANGEME"
+    bind_pass: "CHANGEME"
+    secret_hi: "CHANGEME"
+  roles:
+     - redis
+
